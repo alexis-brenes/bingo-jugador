@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bingo · Mi cartón</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#120e22">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px system-ui,sans-serif;color:#f3f1fa;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#3b2e66,#120e22 55%,#07060d) fixed}
+header{position:sticky;top:0;z-index:5;background:#0d0a18f2;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #3a3358;background:#241e3a;color:#fff;font-weight:700;font-size:1rem}
+button.p{background:linear-gradient(#3b82f6,#1d4ed8)}
+button.s{min-height:40px;padding:0 10px}
+#info{width:100%;font-size:.85rem;color:#a9a3c4}
+main{padding:10px}
+.cd{background:#14101f;border:3px solid #2e2848;border-radius:18px;padding:10px;margin-bottom:14px}
+.cd.win{animation:yr 2s steps(1) infinite}
+@keyframes yr{0%{border-color:#ffd400}50%{border-color:#ff2a2a}}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px}
+.ch b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.h{text-align:center;font-weight:900;border-radius:8px;padding:4px}
+.c{min-height:0;aspect-ratio:1;padding:0;font-size:1.3rem;background:#e9e7f3;color:#16122a;border:0;border-radius:10px}
+.c.m{background:radial-gradient(circle at 32% 26%,#fff 0,#ffd36b 20%,#f59e0b 60%,#a45a00);color:#1a1200;box-shadow:inset -2px -3px 6px #0005}
+.bn{margin-top:10px;background:#b91c1c;border-radius:12px;padding:10px;font-weight:900;text-align:center}
+.empty{text-align:center;color:#a9a3c4;padding:30px 10px}
+details{background:#14101f;border-radius:14px;padding:6px 12px}
+details label{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:.95rem}
+details input{width:22px;height:22px;flex:none}
+.hh{color:#a9a3c4;font-size:.8rem;margin:0 0 6px}
+#scan{position:fixed;inset:0;background:#000;display:none;z-index:20;flex-direction:column}
+#scan.on{display:flex}
+#scan video{flex:1;min-height:0;object-fit:cover;width:100%}
+#smsg{padding:10px;text-align:center;background:#111}
+#cm{position:fixed;inset:0;background:#000d;display:none;z-index:25;overflow:auto;padding:12px}
+#cm.on{display:block}
+.cmb{background:#14101f;border:1px solid #3a3358;border-radius:18px;padding:14px;max-width:460px;margin:0 auto}
+#cmname{width:100%;min-height:48px;background:#0c0916;color:#fff;border:1px solid #3a3358;border-radius:10px;padding:0 12px;font-size:1rem}
+#cmgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}
+#cmgrid input{width:100%;min-height:48px;text-align:center;font-size:1.1rem;background:#0c0916;color:#fff;border:1px solid #3a3358;border-radius:10px;padding:0}
+#cmgrid input.er{background:#5a1a1a;border-color:#ef4444}
+#cmgrid input:disabled{background:#3a2f10;color:#ffe08a}
+#cmerr{color:#ff8b8b;font-weight:700;min-height:1.4em;font-size:.85rem}
+.cmr{display:flex;gap:8px;flex-wrap:wrap}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#10b981;color:#042;font-weight:800;padding:12px 18px;border-radius:12px;opacity:0;transition:.3s;z-index:30;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <button class="p" onclick="openScan()">📷 Escanear QR</button>
+  <button onclick="byNumber()">📚 Por número</button>
+  <button onclick="openCM(null)">✏️ Manual</button>
+  <button onclick="pasteCode()">⌨ Pegar código</button>
+  <button onclick="clearMarks()">↺ Limpiar marcas</button>
+  <div id="info"></div>
+</header>
+<main>
+  <div id="cards"></div>
+  <details id="fdet"><summary>⚙ Opciones</summary>
+    <label><input type="checkbox" id="alertChk"> Avisarme cuando un cartón complete una figura</label>
+    <p class="hh">Es una ayuda opcional. Apagada, tú debes estar atento al juego.</p>
+    <div id="figs"></div>
+  </details>
+</main>
+
+<div id="scan"><video id="vid" playsinline muted></video><div id="smsg">Apunta al código QR</div><button onclick="closeScan()" style="border-radius:0;min-height:56px">Cerrar cámara</button></div>
+
+<div id="cm"><div class="cmb">
+  <h3 id="cmt" style="margin:0 0 8px">Cartón manual</h3>
+  <input id="cmname" type="text" maxlength="30" placeholder="Nombre o número del cartón">
+  <div id="cmgrid"></div>
+  <div id="cmerr"></div>
+  <div class="cmr"><button class="p" onclick="saveCM()">Guardar</button><button onclick="closeCM()">Cancelar</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id),L=['B','I','N','G','O'],COL=['#2563eb','#dc2626','#16a34a','#ea580c','#9333ea'];
+const DEF=[{n:'4 Esquinas',i:[0,4,20,24],on:true},{n:'X',i:[0,4,6,8,16,18,20,24],on:true},
+{n:'Lleno',i:Array.from({length:25},(_,i)=>i).filter(i=>i!==12),on:true}];
+let D=null;try{D=JSON.parse(localStorage.getItem('bingo_mobile'))}catch(e){}
+D=D||{cards:[],figs:DEF,dr:[],last:0};
+if(D.alert===undefined)D.alert=false;
+const save=()=>localStorage.setItem('bingo_mobile',JSON.stringify(D));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3000)}
+const done=c=>D.alert?D.figs.filter(f=>f.on&&f.i.every(i=>i===12||c.m[i])).map(f=>f.n):[];
+
+/* Carga una librería solo cuando hace falta; prueba cada fuente y valida que funcione */
+function loadLib(test,srcs,cb){let i=0;
+ const next=()=>{if(i>=srcs.length)return cb(false);
+  const s=document.createElement('script');
+  s.onload=()=>test()?cb(true):next();s.onerror=()=>next();
+  s.src=srcs[i++];document.head.appendChild(s)};
+ next()}
+
+function render(){
+ $('info').textContent=D.dr.length?`Última: ${D.last?L[Math.ceil(D.last/15)-1]+D.last:'-'} · salieron ${D.dr.length}`:'Bolitas sin sincronizar (escanea el QR del tablero)';
+ $('alertChk').checked=!!D.alert;$('figs').style.display=D.alert?'block':'none';
+ $('cards').innerHTML=D.cards.length?D.cards.map((c,ci)=>{const d=done(c);
+  return `<div class="cd${d.length?' win':''}"><div class="ch"><b>${esc(c.name)}</b><button class="s" data-edit="${ci}" title="Editar">✏️</button><button class="s" data-del="${ci}" title="Quitar">🗑</button></div>
+  <div class="g">${L.map((l,i)=>`<span class="h" style="background:${COL[i]}">${l}</span>`).join('')}${c.nums.map((n,i)=>`<button class="c${c.m[i]?' m':''}" data-c="${ci}" data-i="${i}">${i===12?'★':n}</button>`).join('')}</div>
+  ${d.length?`<div class="bn">🎉 Completa: ${esc(d.join(', '))} — ¡canta BINGO!</div>`:''}</div>`}).join('')
+  :'<div class="empty">Agrega tu cartón: escanea su QR (📷), búscalo por número (📚) o escríbelo a mano (✏️ Manual).</div>';
+ $('figs').innerHTML=D.figs.map((f,i)=>`<label><input type="checkbox" data-f="${i}" ${f.on?'checked':''}> ${esc(f.n)}</label>`).join('')}
+document.addEventListener('click',e=>{
+ const c=e.target.closest('[data-c]');
+ if(c){const k=D.cards[+c.dataset.c],i=+c.dataset.i;if(i===12)return;const before=done(k).length;k.m[i]=!k.m[i];save();render();
+  if(done(k).length>before&&navigator.vibrate)navigator.vibrate([200,100,200]);return}
+ const ed=e.target.closest('[data-edit]');
+ if(ed){openCM(+ed.dataset.edit);return}
+ const d=e.target.closest('[data-del]');
+ if(d&&confirm('¿Eliminar este cartón del teléfono?')){D.cards.splice(+d.dataset.del,1);save();render()}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='alertChk'){D.alert=e.target.checked;save();render();return}
+ const f=e.target.dataset.f;if(f!==undefined){D.figs[+f].on=e.target.checked;save();render()}});
+function clearMarks(){if(!confirm('¿Borrar todas las marcas y bolitas sincronizadas?'))return;D.dr=[];D.last=0;D.cards.forEach(c=>c.m=c.nums.map((x,i)=>i===12));save();render()}
+
+function addCard(name,nums){
+ if(D.cards.some(c=>c.nums.join()===nums.join()))return toast('Ese cartón ya está guardado');
+ D.cards.push({id:Date.now(),name,nums,m:nums.map((x,i)=>i===12||D.dr.includes(x))});save();render();toast('✔ Cartón agregado: '+name)}
+
+function handle(t){t=String(t).trim();
+ try{
+  if(t.startsWith('BF1S|')){const[,h,l]=t.split('|'),dr=[];
+   for(let i=0;i<75;i++)if((parseInt(h[i>>2],16)>>(3-(i&3)))&1)dr.push(i+1);
+   D.dr=dr;D.last=+l||0;const before=D.cards.map(c=>done(c).length);
+   D.cards.forEach(c=>c.nums.forEach((n,k)=>{if(dr.includes(n))c.m[k]=true}));save();render();
+   if(D.alert&&D.cards.some((c,i)=>done(c).length>before[i])&&navigator.vibrate)navigator.vibrate([200,100,200]);
+   return toast('✔ Bolitas sincronizadas ('+dr.length+')')}
+  if(t.startsWith('BF1F|')){D.figs=t.slice(5).split(';').map(s=>{const[p,i]=s.split('~');return{n:p,i:i.split('.').map(Number),on:true}});
+   save();render();return toast('✔ '+D.figs.length+' figuras cargadas')}
+  let name,nums;
+  if(t.startsWith('BF1|')){const p=t.split('|');name=p[1];nums=p[2].split(',').map((x,i)=>i===12?'FREE':+x)}
+  else if(t[0]==='{'){const j=JSON.parse(t);name=j.p;nums=j.n.map((x,i)=>i===12?'FREE':+x)}
+  else throw 0;
+  if(nums.length!==25||nums.some((x,i)=>i!==12&&!(x>=1&&x<=75)))throw 0;
+  addCard(name,nums)
+ }catch(e){toast('❌ Código no reconocido')}}
+function pasteCode(){const t=prompt('Pega el código del cartón, figuras o sincronización:');if(t)handle(t)}
+
+/* ---------- Buscar por número (catálogo cartones.json publicado junto a esta página) ---------- */
+async function byNumber(){const q=prompt('Número de tu cartón (el que dice su ficha):');if(!q||!q.trim())return;
+ let cat=null;
+ try{const r=await fetch('cartones.json',{cache:'no-store'});if(!r.ok)throw 0;cat=await r.json();localStorage.setItem('bingo_catalog',JSON.stringify(cat))}
+ catch(e){try{cat=JSON.parse(localStorage.getItem('bingo_catalog'))}catch(x){}}
+ if(!cat||!Array.isArray(cat.cards))return toast('No hay catálogo disponible (falta cartones.json en la página o no hay conexión). Usa 📷 o ✏️ Manual.');
+ const k=q.trim().toLowerCase(),c=cat.cards.find(x=>String(x.n).trim().toLowerCase()===k);
+ if(!c)return toast('No existe el cartón «'+q.trim()+'» en el catálogo');
+ const nums=c.nums.map((x,i)=>i===12?'FREE':+x);
+ addCard(/^\d+$/.test(String(c.n))?'Carton '+c.n:String(c.n),nums)}
+
+/* ---------- Cartón manual / edición ---------- */
+let editIdx=null;
+function openCM(idx){editIdx=idx;const c=idx!=null?D.cards[idx]:null;
+ $('cmt').textContent=c?'Editar cartón':'Cartón manual';$('cmname').value=c?c.name:'';$('cmerr').textContent='';
+ $('cmgrid').innerHTML=L.map((l,i)=>`<span class="h" style="background:${COL[i]}">${l}</span>`).join('')+
+  Array.from({length:25},(_,i)=>i===12?'<input disabled value="★">':`<input type="number" inputmode="numeric" data-i="${i}" value="${c?c.nums[i]:''}">`).join('');
+ $('cm').classList.add('on')}
+function closeCM(){$('cm').classList.remove('on')}
+function saveCM(){const g=$('cmgrid'),nums=[],cols=[[],[],[],[],[]];let err='';
+ g.querySelectorAll('input').forEach(x=>x.classList.remove('er'));
+ for(let i=0;i<25;i++){if(i===12){nums.push('FREE');continue}
+  const el=g.querySelector('input[data-i="'+i+'"]'),v=parseInt(el.value),c=i%5;
+  if(isNaN(v)||v<c*15+1||v>c*15+15||cols[c].includes(v)){el.classList.add('er');if(!err)err='Revisa las casillas en rojo: cada columna usa su rango ('+L[c]+' = '+(c*15+1)+'–'+(c*15+15)+') sin repetir'}
+  nums.push(v);cols[c].push(v)}
+ if(!err&&D.cards.some((c,k)=>k!==editIdx&&c.nums.join()===nums.join()))err='Ese cartón ya está guardado';
+ if(err){$('cmerr').textContent=err;return}
+ const nm=$('cmname').value.trim()||('Cartón '+(D.cards.length+(editIdx==null?1:0)));
+ if(editIdx!=null){const c=D.cards[editIdx],old=c.nums,om=c.m;c.name=nm;c.nums=nums;c.m=nums.map((x,i)=>i===12||(old[i]===x&&!!om[i])||D.dr.includes(x))}
+ else D.cards.push({id:Date.now(),name:nm,nums,m:nums.map((x,i)=>i===12||D.dr.includes(x))});
+ save();render();closeCM();toast('✔ Cartón guardado')}
+
+/* ---------- Cámara ---------- */
+let stream=null,scanning=false;
+async function openScan(){$('scan').classList.add('on');$('smsg').textContent='Abriendo cámara…';
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('smsg').textContent='Este navegador/contexto no permite usar la cámara (hace falta https). Usa «Pegar código».';return}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}
+ catch(e){$('smsg').textContent='No se pudo abrir la cámara ('+(e.name||'error')+'). '+(e.name==='NotAllowedError'?'Da permiso de cámara a este sitio en los ajustes del navegador. ':'')+'Mientras, usa «Pegar código».';return}
+ const v=$('vid');v.srcObject=stream;await v.play();scanning=true;
+ let det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ if(det)$('smsg').textContent='Apunta al código QR (lector nativo)';
+ else if(window.jsQR)$('smsg').textContent='Apunta al código QR (lector jsQR)';
+ else{$('smsg').textContent='Preparando lector…';
+  loadLib(()=>!!window.jsQR,['lib/jsQR.min.js','https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'],ok=>{
+   $('smsg').textContent=ok?'Apunta al código QR (lector jsQR)':'No se pudo cargar el lector de QR (¿Shields de Brave o sin internet?). Usa «Pegar código».'})}
+ const loop=async()=>{if(!scanning)return;let txt=null;
+  try{if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
+   else if(window.jsQR&&v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);
+    const im=cx.getImageData(0,0,cv.width,cv.height),r=jsQR(im.data,im.width,im.height);if(r)txt=r.data}}catch(e){}
+  if(txt){closeScan();handle(txt);return}setTimeout(loop,250)};
+ loop()}
+function closeScan(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('scan').classList.remove('on')}
+render();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
