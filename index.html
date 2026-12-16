@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bingo · Mi cartón</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#120e22">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px system-ui,sans-serif;color:#f3f1fa;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#3b2e66,#120e22 55%,#07060d) fixed}
+header{position:sticky;top:0;z-index:5;background:#0d0a18f2;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #3a3358;background:#241e3a;color:#fff;font-weight:700;font-size:1rem}
+button.p{background:linear-gradient(#3b82f6,#1d4ed8)}
+button.s{min-height:40px;padding:0 10px}
+#info{width:100%;font-size:.85rem;color:#a9a3c4}
+main{padding:10px}
+.cd{background:#14101f;border:3px solid #2e2848;border-radius:18px;padding:10px;margin-bottom:14px}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px}
+.ch b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.h{text-align:center;font-weight:900;border-radius:8px;padding:4px}
+.c{min-height:0;aspect-ratio:1;padding:0;font-size:1.3rem;background:#e9e7f3;color:#16122a;border:0;border-radius:10px}
+.c.m{background:radial-gradient(circle at 32% 26%,#fff 0,#ffd36b 20%,#f59e0b 60%,#a45a00);color:#1a1200;box-shadow:inset -2px -3px 6px #0005}
+.empty{text-align:center;color:#a9a3c4;padding:30px 10px}
+details{background:#14101f;border-radius:14px;padding:6px 12px}
+details label{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:.95rem}
+details input{width:22px;height:22px;flex:none}
+.hh{color:#a9a3c4;font-size:.8rem;margin:0 0 6px}
+#scan{position:fixed;inset:0;background:#000;display:none;z-index:20;flex-direction:column}
+#scan.on{display:flex}
+#scan video{flex:1;min-height:0;object-fit:cover;width:100%}
+#smsg{padding:10px;text-align:center;background:#111}
+#cm,#fv{position:fixed;inset:0;background:#000d;display:none;z-index:25;overflow:auto;padding:12px}
+#cm.on,#fv.on{display:block}
+.cmb{background:#14101f;border:1px solid #3a3358;border-radius:18px;padding:14px;max-width:460px;margin:0 auto}
+#cmname,#fvin{width:100%;min-height:48px;background:#0c0916;color:#fff;border:1px solid #3a3358;border-radius:10px;padding:0 12px;font-size:1rem}
+#cmgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}
+#cmgrid input{width:100%;min-height:48px;text-align:center;font-size:1.1rem;background:#0c0916;color:#fff;border:1px solid #3a3358;border-radius:10px;padding:0}
+#cmgrid input.er{background:#5a1a1a;border-color:#ef4444}
+#cmgrid input:disabled{background:#3a2f10;color:#ffe08a}
+#cmerr{color:#ff8b8b;font-weight:700;min-height:1.4em;font-size:.85rem}
+.cmr{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.fvr{display:flex;gap:8px}
+#fvchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;min-height:36px}
+.chip{background:#2b2545;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer}
+.sug{background:#0c0916;border:1px solid #3a3358;border-radius:14px;padding:10px;margin:10px 0}
+.sug .sh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.sug .sh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;max-width:170px;margin:6px 0}
+.mg i{font-style:normal;text-align:center;font-size:.72rem;background:#e9e7f3;color:#16122a;border-radius:3px;padding:3px 0}
+.mg i.f{background:#f59e0b;font-weight:900}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#10b981;color:#042;font-weight:800;padding:12px 18px;border-radius:12px;opacity:0;transition:.3s;z-index:40;pointer-events:none;max-width:90vw;text-align:center}
+#toast.bad{background:#dc2626;color:#fff}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <button class="p" onclick="openScan()">📷 Escanear QR</button>
+  <button onclick="byNumber()">📚 Por número</button>
+  <button onclick="openFav()">⭐ Favoritos</button>
+  <button onclick="openCM(null)">✏️ Manual</button>
+  <button onclick="pasteCode()">⌨ Pegar código</button>
+  <button onclick="clearMarks()">↺ Limpiar marcas</button>
+  <div id="info"></div>
+</header>
+<main>
+  <div id="cards"></div>
+  <details id="fdet"><summary>⚙ Opciones</summary>
+    <label><input type="checkbox" id="wakeChk"> ☀ Mantener la pantalla encendida</label>
+    <p class="hh" id="wakeMsg"></p>
+  </details>
+</main>
+
+<div id="scan"><video id="vid" playsinline muted></video><div id="smsg">Apunta al código QR</div><button onclick="closeScan()" style="border-radius:0;min-height:56px">Cerrar cámara</button></div>
+
+<div id="cm"><div class="cmb">
+  <h3 id="cmt" style="margin:0 0 8px">Cartón manual</h3>
+  <input id="cmname" type="text" maxlength="30" placeholder="Nombre o número del cartón">
+  <div id="cmgrid"></div>
+  <div id="cmerr"></div>
+  <div class="cmr"><button class="p" onclick="saveCM()">Guardar</button><button onclick="closeCM()">Cancelar</button></div>
+</div></div>
+
+<div id="fv"><div class="cmb">
+  <h3 style="margin:0 0 4px">⭐ Números favoritos (máx. <span id="fvmax">5</span>)</h3>
+  <p class="hh">Escribe los números que quieres en tu cartón y te sugiero cartones del catálogo que los contienen.</p>
+  <div class="fvr"><input id="fvin" type="text" inputmode="numeric" placeholder="1–75 (puedes separar con comas)"><button class="p" onclick="addFav()">Agregar</button></div>
+  <div id="fvchips"></div>
+  <div class="cmr"><button class="p" onclick="searchFav()">🔎 Sugerir cartones</button><button onclick="clearFav()">Borrar favoritos</button><button onclick="closeFav()">Cerrar</button></div>
+  <div id="fvres"></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id),L=['B','I','N','G','O'],COL=['#2563eb','#dc2626','#16a34a','#ea580c','#9333ea'];
+const MAXFAV=5;
+let D=null;try{D=JSON.parse(localStorage.getItem('bingo_mobile'))}catch(e){}
+D=D||{cards:[],dr:[],last:0};
+delete D.figs;delete D.alert;               /* ya no se usan avisos ni figuras */
+if(D.wake===undefined)D.wake=true;
+if(!Array.isArray(D.fav))D.fav=[];
+const save=()=>localStorage.setItem('bingo_mobile',JSON.stringify(D));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function toast(m,bad){const t=$('toast');t.textContent=m;t.classList.toggle('bad',!!bad);t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200)}
+
+/* ---------- Pantalla encendida (Wake Lock) ---------- */
+let wl=null;
+const wlOK='wakeLock' in navigator;
+async function wakeOn(){if(!D.wake||!wlOK||wl||document.visibilityState!=='visible')return;
+ try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){wl=null}}
+function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wakeOn()});
+['pointerdown','touchstart','click'].forEach(ev=>document.addEventListener(ev,()=>{if(D.wake&&!wl)wakeOn()},{passive:true}));
+function wakeUI(){$('wakeChk').checked=!!D.wake;
+ $('wakeMsg').textContent=!wlOK?'Este navegador no permite mantener la pantalla encendida desde la página: ajusta el tiempo de bloqueo de pantalla en los ajustes del teléfono.':
+  (D.wake?'La pantalla no se apagará mientras esta app esté abierta y visible.':'La pantalla se apagará según el tiempo de bloqueo de tu teléfono.')}
+
+/* Carga una librería solo cuando hace falta; prueba cada fuente y valida que funcione */
+function loadLib(test,srcs,cb){let i=0;
+ const next=()=>{if(i>=srcs.length)return cb(false);
+  const s=document.createElement('script');
+  s.onload=()=>test()?cb(true):next();s.onerror=()=>next();
+  s.src=srcs[i++];document.head.appendChild(s)};
+ next()}
+
+function render(){
+ $('info').textContent=D.dr.length?`Última: ${D.last?L[Math.ceil(D.last/15)-1]+D.last:'-'} · salieron ${D.dr.length}`:'Bolitas sin sincronizar (escanea el QR del tablero)';
+ $('cards').innerHTML=D.cards.length?D.cards.map((c,ci)=>
+  `<div class="cd"><div class="ch"><b>${esc(c.name)}</b><button class="s" data-edit="${ci}" title="Editar">✏️</button><button class="s" data-del="${ci}" title="Quitar">🗑</button></div>
+  <div class="g">${L.map((l,i)=>`<span class="h" style="background:${COL[i]}">${l}</span>`).join('')}${c.nums.map((n,i)=>`<button class="c${c.m[i]?' m':''}" data-c="${ci}" data-i="${i}">${i===12?'★':n}</button>`).join('')}</div></div>`).join('')
+  :'<div class="empty">Agrega tu cartón: escanea su QR (📷), búscalo por número (📚), pide sugerencias con tus números favoritos (⭐) o escríbelo a mano (✏️ Manual).</div>';
+ wakeUI()}
+document.addEventListener('click',e=>{
+ const c=e.target.closest('[data-c]');
+ if(c){const k=D.cards[+c.dataset.c],i=+c.dataset.i;if(i===12)return;k.m[i]=!k.m[i];save();render();return}
+ const ed=e.target.closest('[data-edit]');
+ if(ed){openCM(+ed.dataset.edit);return}
+ const d=e.target.closest('[data-del]');
+ if(d&&confirm('¿Eliminar este cartón del teléfono?')){D.cards.splice(+d.dataset.del,1);save();render();return}
+ const fc=e.target.closest('[data-fav]');
+ if(fc){D.fav=D.fav.filter(x=>x!==+fc.dataset.fav);save();renderFav();return}
+ const ad=e.target.closest('[data-add]');
+ if(ad){const r=FV[+ad.dataset.add];if(r){addCard(r.name,r.nums);searchFav()}}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='wakeChk'){D.wake=e.target.checked;save();if(D.wake)wakeOn();else wakeOff();wakeUI()}});
+function clearMarks(){if(!confirm('¿Borrar todas las marcas y bolitas sincronizadas?'))return;D.dr=[];D.last=0;D.cards.forEach(c=>c.m=c.nums.map((x,i)=>i===12));save();render()}
+
+function addCard(name,nums){
+ if(D.cards.some(c=>c.nums.join()===nums.join()))return toast('Ese cartón ya está guardado',true);
+ D.cards.push({id:Date.now(),name,nums,m:nums.map((x,i)=>i===12||D.dr.includes(x))});save();render();toast('✔ Cartón agregado: '+name)}
+
+function handle(t){t=String(t).trim();
+ try{
+  if(t.startsWith('BF1S|')){const[,h,l]=t.split('|'),dr=[];
+   for(let i=0;i<75;i++)if((parseInt(h[i>>2],16)>>(3-(i&3)))&1)dr.push(i+1);
+   D.dr=dr;D.last=+l||0;
+   D.cards.forEach(c=>c.nums.forEach((n,k)=>{if(dr.includes(n))c.m[k]=true}));save();render();
+   return toast('✔ Bolitas sincronizadas ('+dr.length+')')}
+  if(t.startsWith('BF1F|'))return toast('Esta versión ya no usa figuras',true);
+  let name,nums;
+  if(t.startsWith('BF1|')){const p=t.split('|');name=p[1];nums=p[2].split(',').map((x,i)=>i===12?'FREE':+x)}
+  else if(t[0]==='{'){const j=JSON.parse(t);name=j.p;nums=j.n.map((x,i)=>i===12?'FREE':+x)}
+  else throw 0;
+  if(nums.length!==25||nums.some((x,i)=>i!==12&&!(Number.isInteger(x)&&x>=(i%5)*15+1&&x<=(i%5)*15+15)))throw 0;
+  addCard(name,nums)
+ }catch(e){toast('❌ Código no reconocido',true)}}
+function pasteCode(){const t=prompt('Pega el código del cartón o de sincronización:');if(t)handle(t)}
+
+/* ---------- Catálogo cartones.json (publicado junto a esta página) ---------- */
+let CAT=null;
+async function getCatalog(){
+ try{const r=await fetch('cartones.json',{cache:'no-store'});if(!r.ok)throw 0;CAT=await r.json();localStorage.setItem('bingo_catalog',JSON.stringify(CAT))}
+ catch(e){if(!CAT){try{CAT=JSON.parse(localStorage.getItem('bingo_catalog'))}catch(x){}}}
+ return CAT&&Array.isArray(CAT.cards)?CAT:null}
+const catName=c=>/^\d+$/.test(String(c.n))?'Carton '+c.n:String(c.n);
+const catNums=c=>c.nums.map((x,i)=>i===12?'FREE':+x);
+async function byNumber(){const q=prompt('Número de tu cartón (el que dice su ficha):');if(!q||!q.trim())return;
+ const cat=await getCatalog();
+ if(!cat)return toast('No hay catálogo disponible (falta cartones.json en la página o no hay conexión). Usa 📷 o ✏️ Manual.',true);
+ const k=q.trim().toLowerCase(),c=cat.cards.find(x=>String(x.n).trim().toLowerCase()===k);
+ if(!c)return toast('No existe el cartón «'+q.trim()+'» en el catálogo',true);
+ addCard(catName(c),catNums(c))}
+
+/* ---------- Números favoritos y sugerencias ---------- */
+let FV=[];
+function openFav(){$('fvmax').textContent=MAXFAV;$('fvres').innerHTML='';renderFav();$('fv').classList.add('on')}
+function closeFav(){$('fv').classList.remove('on')}
+function renderFav(){$('fvchips').innerHTML=D.fav.length?D.fav.map(n=>`<span class="chip" data-fav="${n}" title="Quitar">${n} ×</span>`).join(''):'<span class="hh">Aún no tienes favoritos.</span>'}
+function addFav(){const toks=($('fvin').value||'').split(/[^0-9]+/).filter(Boolean);let bad=0,full=0,dup=0;
+ toks.forEach(t=>{const n=parseInt(t,10);
+  if(!(n>=1&&n<=75)){bad++;return}
+  if(D.fav.includes(n)){dup++;return}
+  if(D.fav.length>=MAXFAV){full++;return}
+  D.fav.push(n)});
+ D.fav.sort((a,b)=>a-b);save();$('fvin').value='';renderFav();
+ if(full)toast('Máximo '+MAXFAV+' números favoritos',true);else if(bad)toast('Solo números del 1 al 75',true);else if(dup&&!toks.length===false&&dup===toks.length)toast('Ese número ya está en tu lista',true)}
+function clearFav(){D.fav=[];save();renderFav();$('fvres').innerHTML='';FV=[]}
+async function searchFav(){const box=$('fvres');
+ if(!D.fav.length){box.innerHTML='<p class="hh">Agrega al menos un número favorito.</p>';return}
+ box.innerHTML='<p class="hh">Buscando en el catálogo…</p>';
+ const cat=await getCatalog();
+ if(!cat){box.innerHTML='<p class="hh" style="color:#ff8b8b">No hay catálogo disponible (falta cartones.json en la página o no hay conexión).</p>';return}
+ const have=new Set(D.cards.map(c=>c.nums.join()));
+ const list=cat.cards.map(c=>{const nums=catNums(c),hit=D.fav.filter(f=>nums.includes(f));return{name:catName(c),n:c.n,nums,hit}})
+  .filter(r=>r.hit.length>0&&!have.has(r.nums.join()))
+  .sort((a,b)=>b.hit.length-a.hit.length||(parseInt(a.n)||0)-(parseInt(b.n)||0)||String(a.n).localeCompare(String(b.n)));
+ FV=list.slice(0,12);
+ if(!FV.length){box.innerHTML='<p class="hh">Ningún cartón del catálogo contiene tus números (o ya tienes los que los contienen).</p>';return}
+ const all=FV.filter(r=>r.hit.length===D.fav.length).length;
+ box.innerHTML=`<p class="hh">${all?all+' cartón(es) con TODOS tus favoritos'+(list.length>FV.length?' (mostrando los mejores '+FV.length+')':''):'Ningún cartón tiene todos tus favoritos; estos son los que más tienen.'} Confirma con quien reparte que el cartón siga disponible.</p>`+
+ FV.map((r,i)=>`<div class="sug"><div class="sh"><b>${esc(r.name)}</b><span class="hh" style="margin:0">${r.hit.length} de ${D.fav.length}: ${r.hit.join(', ')}</span><button class="p s" data-add="${i}">Agregar</button></div>
+  <div class="mg">${r.nums.map((x,k)=>`<i class="${r.hit.includes(x)?'f':''}">${k===12?'★':x}</i>`).join('')}</div></div>`).join('')}
+
+/* ---------- Cartón manual / edición (solo números 1–75, 2 dígitos, rango por columna) ---------- */
+let editIdx=null;
+function openCM(idx){editIdx=idx;const c=idx!=null?D.cards[idx]:null;
+ $('cmt').textContent=c?'Editar cartón':'Cartón manual';$('cmname').value=c?c.name:'';$('cmerr').textContent='';
+ $('cmgrid').innerHTML=L.map((l,i)=>`<span class="h" style="background:${COL[i]}">${l}</span>`).join('')+
+  Array.from({length:25},(_,i)=>i===12?'<input disabled value="★">':`<input type="text" inputmode="numeric" maxlength="2" autocomplete="off" data-i="${i}" placeholder="${(i%5)*15+1}–${(i%5)*15+15}" value="${c?c.nums[i]:''}">`).join('');
+ $('cm').classList.add('on')}
+function closeCM(){$('cm').classList.remove('on')}
+document.addEventListener('input',e=>{const x=e.target;
+ if(x.closest&&x.closest('#cmgrid')&&x.dataset.i!==undefined){const v=x.value.replace(/\D/g,'').slice(0,2);if(v!==x.value)x.value=v}});
+function saveCM(){const g=$('cmgrid'),nums=[],cols=[[],[],[],[],[]];let err='';
+ g.querySelectorAll('input').forEach(x=>x.classList.remove('er'));
+ for(let i=0;i<25;i++){if(i===12){nums.push('FREE');continue}
+  const el=g.querySelector('input[data-i="'+i+'"]'),v=parseInt(el.value),c=i%5;
+  if(isNaN(v)||v<c*15+1||v>c*15+15||cols[c].includes(v)){el.classList.add('er');if(!err)err='Revisa las casillas en rojo: cada columna usa su rango ('+L[c]+' = '+(c*15+1)+'–'+(c*15+15)+') sin repetir'}
+  nums.push(v);cols[c].push(v)}
+ if(!err&&D.cards.some((c,k)=>k!==editIdx&&c.nums.join()===nums.join()))err='Ese cartón ya está guardado';
+ if(err){$('cmerr').textContent=err;return}
+ const nm=$('cmname').value.trim()||('Cartón '+(D.cards.length+(editIdx==null?1:0)));
+ if(editIdx!=null){const c=D.cards[editIdx],old=c.nums,om=c.m;c.name=nm;c.nums=nums;c.m=nums.map((x,i)=>i===12||(old[i]===x&&!!om[i])||D.dr.includes(x))}
+ else D.cards.push({id:Date.now(),name:nm,nums,m:nums.map((x,i)=>i===12||D.dr.includes(x))});
+ save();render();closeCM();toast('✔ Cartón guardado')}
+
+/* ---------- Cámara ---------- */
+let stream=null,scanning=false;
+async function openScan(){$('scan').classList.add('on');$('smsg').textContent='Abriendo cámara…';
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('smsg').textContent='Este navegador/contexto no permite usar la cámara (hace falta https). Usa «Pegar código».';return}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}
+ catch(e){$('smsg').textContent='No se pudo abrir la cámara ('+(e.name||'error')+'). '+(e.name==='NotAllowedError'?'Da permiso de cámara a este sitio en los ajustes del navegador. ':'')+'Mientras, usa «Pegar código».';return}
+ const v=$('vid');v.srcObject=stream;await v.play();scanning=true;
+ let det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){}
+ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ if(det)$('smsg').textContent='Apunta al código QR (lector nativo)';
+ else if(window.jsQR)$('smsg').textContent='Apunta al código QR (lector jsQR)';
+ else{$('smsg').textContent='Preparando lector…';
+  loadLib(()=>!!window.jsQR,['lib/jsQR.min.js','https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'],ok=>{
+   $('smsg').textContent=ok?'Apunta al código QR (lector jsQR)':'No se pudo cargar el lector de QR (¿Shields de Brave o sin internet?). Usa «Pegar código».'})}
+ const loop=async()=>{if(!scanning)return;let txt=null;
+  try{if(det){const r=await det.detect(v);if(r.length)txt=r[0].rawValue}
+   else if(window.jsQR&&v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);
+    const im=cx.getImageData(0,0,cv.width,cv.height),r=jsQR(im.data,im.width,im.height);if(r)txt=r.data}}catch(e){}
+  if(txt){closeScan();handle(txt);return}setTimeout(loop,250)};
+ loop()}
+function closeScan(){scanning=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('scan').classList.remove('on')}
+save();render();wakeOn();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
